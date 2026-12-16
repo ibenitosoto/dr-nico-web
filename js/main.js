@@ -310,8 +310,10 @@ function initContactForm() {
     const nombre = document.getElementById('nombre');
     const apellidos = document.getElementById('apellidos');
     const email = document.getElementById('email');
+    const countryCode = form.querySelector('.country-code-select');
     const telefono = document.getElementById('telefono');
     const motivo = document.getElementById('motivoConsulta');
+    const infoAdicional = document.getElementById('infoAdicional');
     const privacy = document.getElementById('privacyCheck');
     const submitBtn = form.querySelector('.btn-submit-form');
 
@@ -341,30 +343,47 @@ function initContactForm() {
       return;
     }
 
-    // Submit Animation
+    // Build pre-filled WhatsApp message
+    const WHATSAPP_NUMBER = '34663579737';
+    const fullName = `${nombre.value.trim()} ${apellidos.value.trim()}`;
+    const fullPhone = `${countryCode ? countryCode.value : '+34'} ${telefono.value.trim()}`;
+    const extraInfo = infoAdicional ? infoAdicional.value.trim() : '';
+
+    const messageLines = [
+      'Hola Dr. Nicolás, solicito una valoración médica:',
+      '',
+      `• *Nombre:* ${fullName}`,
+      `• *Email:* ${email.value.trim()}`,
+      `• *Teléfono:* ${fullPhone}`,
+      `• *Motivo de consulta:* ${motivo.value}`
+    ];
+
+    if (extraInfo) {
+      messageLines.push(`• *Información adicional:* ${extraInfo}`);
+    }
+
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(messageLines.join('\n'))}`;
+
+    // Open WhatsApp synchronously inside user gesture so popup blockers don't block it
+    const popup = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    if (!popup) {
+      window.location.href = whatsappUrl;
+    }
+
+    // Confirmation feedback
     const originalText = submitBtn.innerHTML;
     submitBtn.disabled = true;
-    submitBtn.innerHTML = `
-      <svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite; margin-right: 8px;">
-        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
-        <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
-      </svg>
-      Enviando solicitud...
-    `;
+    submitBtn.innerHTML = `✔ Abriendo WhatsApp...`;
+    submitBtn.style.background = '#1ea853';
+
+    showToast(`Gracias ${nombre.value.trim()}. Se ha abierto WhatsApp con los datos de tu consulta listos para enviar.`);
+    form.reset();
 
     setTimeout(() => {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = `✔ Solicitud Recibida`;
-      submitBtn.style.background = '#10b981';
-
-      showToast(`Gracias ${nombre.value}. Hemos recibido tu consulta. Nos pondremos en contacto contigo en breve.`);
-      form.reset();
-
-      setTimeout(() => {
-        submitBtn.innerHTML = originalText;
-        submitBtn.style.background = '';
-      }, 5000);
-    }, 1200);
+      submitBtn.innerHTML = originalText;
+      submitBtn.style.background = '';
+    }, 4000);
   });
 
   function highlightError(field) {
